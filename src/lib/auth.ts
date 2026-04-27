@@ -55,10 +55,9 @@ export const authConfig: NextAuthConfig = {
   },
   callbacks: {
     async jwt({ token, user, trigger }) {
-      if (user) {
+      if (user && user.id) {
         token.id = user.id;
-        // Login: verificar expiração e obter plano efetivo
-        const plan = await checkAndEnforcePlanExpiry(user.id as string);
+        const plan = await checkAndEnforcePlanExpiry(user.id);
         token.plan = plan;
       }
       // Refrescar plano quando session é atualizada (ex: após pagamento)
