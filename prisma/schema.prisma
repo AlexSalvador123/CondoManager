@@ -1,0 +1,261 @@
+// CondoManager — Schema da Base de Dados
+// SaaS de Gestão de Condomínios
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+}
+
+// ============================================
+// AUTENTICAÇÃO (NextAuth.js)
+// ============================================
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ============================================
+// MODELOS DE NEGÓCIO
+// ============================================
+
+// ============================================
+// PLANOS
+// ============================================
+
+enum PlanType {
+  FREE
+  PRO
+}
+
+enum BillingCycle {
+  MONTHLY
+  ANNUAL
+}
+
+model User {
+  id                    String        @id @default(cuid())
+  name                  String?
+  email                 String        @unique
+  emailVerified         DateTime?
+  password              String?
+  image                 String?
+  plan                  PlanType      @default(FREE)
+  billingCycle          BillingCycle?
+  planExpiresAt         DateTime?
+  trialEndsAt           DateTime?
+  stripeCustomerId      String?
+  stripeSubscriptionId  String?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  accounts     Account[]
+  sessions     Session[]
+  condominiums Condominium[]
+}
+
+model Condominium {
+  id              String   @id @default(cuid())
+  name            String
+  address         String
+  fiscalNumber    String?  // NIF do condomínio
+  totalPermilage  Int      @default(1000)
+  userId          String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  units     Unit[]
+  residents Resident[]
+  fees      Fee[]
+  expenses  Expense[]
+  suppliers Supplier[]
+}
+
+model Unit {
+  id             String   @id @default(cuid())
+  designation    String   // ex: "1º Esq", "R/C Dto"
+  floor          String?
+  permilage      Float
+  condominiumId  String
+  residentId     String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  condominium Condominium    @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  resident    Resident?      @relation(fields: [residentId], references: [id], onDelete: SetNull)
+  feePayments FeePayment[]
+  feeValues   UnitFeeValue[]
+}
+
+// Valor fixo de cota mensal por fração, por ano
+// Permite que o administrador defina manualmente o valor que cada fração paga
+// (ex: R/C não paga elevador, logo paga menos mesmo com mesma permilagem)
+model UnitFeeValue {
+  id        String @id @default(cuid())
+  year      Int    // Ano civil a que se aplica
+  amount    Float  // Valor mensal em euros
+  unitId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  unit Unit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@unique([unitId, year])
+}
+
+model Resident {
+  id            String   @id @default(cuid())
+  name          String
+  email         String?
+  phone         String?
+  notes         String?
+  condominiumId String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  condominium Condominium @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  units       Unit[]
+}
+
+enum FeeType {
+  ORDINARY
+  EXTRAORDINARY
+  CUSTOM
+}
+
+model Fee {
+  id            String   @id @default(cuid())
+  type          FeeType
+  description   String
+  totalAmount   Float
+  dueDate       DateTime
+  condominiumId String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  condominium Condominium  @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  payments    FeePayment[]
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  OVERDUE
+}
+
+model FeePayment {
+  id        String        @id @default(cuid())
+  amount    Float         // valor que pagou
+  dueAmount Float         // valor que deveria pagar
+  status    PaymentStatus @default(PENDING)
+  paidAt    DateTime?
+  feeId     String
+  unitId    String
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  fee  Fee  @relation(fields: [feeId], references: [id], onDelete: Cascade)
+  unit Unit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@unique([feeId, unitId])
+}
+
+enum ExpenseCategory {
+  ELEVATOR
+  CLEANING
+  INSURANCE
+  ELECTRICITY
+  WATER
+  REPAIRS
+  MAINTENANCE
+  MANAGEMENT
+  OTHER
+}
+
+enum RecurrenceInterval {
+  MONTHLY
+  QUARTERLY
+  ANNUAL
+}
+
+model Expense {
+  id                  String              @id @default(cuid())
+  description         String
+  amount              Float
+  date                DateTime
+  category            ExpenseCategory
+  isRecurring         Boolean             @default(false)
+  recurrenceInterval  RecurrenceInterval?
+  isPaid              Boolean             @default(false)
+  supplierId          String?
+  condominiumId       String
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  supplier    Supplier?         @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  condominium Condominium       @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  documents   ExpenseDocument[]
+}
+
+model ExpenseDocument {
+  id        String   @id @default(cuid())
+  fileName  String
+  filePath  String
+  fileType  String
+  expenseId String
+  createdAt DateTime @default(now())
+
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+}
+
+model Supplier {
+  id                   String   @id @default(cuid())
+  name                 String
+  service              String?
+  phone                String?
+  email                String?
+  fiscalNumber         String?  // NIF
+  notes                String?
+  contractDocumentPath String?
+  condominiumId        String
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  condominium Condominium @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  expenses    Expense[]
+}

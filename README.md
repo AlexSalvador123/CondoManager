@@ -1,36 +1,92 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CondoManager — SaaS de Gestão de Condomínios
 
-## Getting Started
+Plataforma simples e moderna para administradores de condomínios não-profissionais. Substitui ficheiros Excel, dossiers de papéis e contactos espalhados por uma interface única e intuitiva.
 
-First, run the development server:
+## 🚀 Stack Tecnológica
+
+- **Frontend:** Next.js 16 (App Router) + TypeScript
+- **UI:** Tailwind CSS 4 + shadcn/ui
+- **Backend:** Next.js API Routes
+- **Base de dados:** PostgreSQL + Prisma ORM
+- **Autenticação:** NextAuth.js v5 (credenciais + Google OAuth)
+- **Validação:** Zod + React Hook Form
+
+## 📋 Funcionalidades
+
+- ✅ Dashboard com visão geral do condomínio
+- ✅ Gestão de cotas ordinárias e extraordinárias
+- ✅ Controlo de despesas pontuais e recorrentes
+- ✅ Diretório de condóminos e fornecedores
+- ✅ Relatórios para assembleias (PDF)
+- ✅ Gestão de frações com permilagem
+- ✅ Upload de comprovativos
+- ✅ Interface em Português de Portugal (PT-PT)
+
+## 🛠️ Setup
+
+### Pré-requisitos
+- Node.js 20+
+- PostgreSQL 14+
+
+### Instalação
 
 ```bash
+# Instalar dependências
+npm install
+
+# Configurar variáveis de ambiente
+cp .env.example .env
+# Editar .env com os dados do PostgreSQL
+
+# Criar as tabelas na base de dados
+npm run db:push
+
+# Popular com dados de exemplo
+npm run db:seed
+
+# Iniciar em desenvolvimento
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Scripts Disponíveis
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Script | Descrição |
+|--------|-----------|
+| `npm run dev` | Iniciar em modo de desenvolvimento |
+| `npm run build` | Build de produção |
+| `npm run db:push` | Sincronizar schema com a base de dados |
+| `npm run db:seed` | Popular base de dados com dados de exemplo |
+| `npm run db:studio` | Abrir Prisma Studio (GUI da BD) |
+| `npm run db:reset` | Reset completo da BD + seed |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Credenciais de Teste
 
-## Learn More
+Após executar o seed:
+- **Email:** `admin@condomanager.pt`
+- **Password:** `123456`
 
-To learn more about Next.js, take a look at the following resources:
+## 📁 Estrutura do Projeto
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+src/
+├── app/
+│   ├── (auth)/          # Páginas de login e registo
+│   ├── (dashboard)/     # Layout e páginas do dashboard
+│   │   └── dashboard/
+│   │       ├── configuracoes/   # Dados do condomínio + frações
+│   │       ├── contactos/       # Condóminos e fornecedores
+│   │       ├── cotas/           # Gestão de cotas
+│   │       ├── despesas/        # Gestão de despesas
+│   │       └── relatorios/      # Geração de relatórios
+│   └── api/             # API Routes
+├── components/
+│   ├── ui/              # Componentes shadcn/ui
+│   ├── dashboard/       # Componentes do dashboard
+│   ├── fees/            # Componentes de cotas
+│   ├── expenses/        # Componentes de despesas
+│   ├── contacts/        # Componentes de contactos
+│   └── reports/         # Componentes de relatórios
+├── lib/                 # Utilitários (Prisma, auth, validações)
+├── types/               # Tipos TypeScript
+└── prisma/              # Schema e seed da base de dados
+```
