@@ -59,12 +59,6 @@ npm run dev
 | `npm run db:studio` | Abrir Prisma Studio (GUI da BD) |
 | `npm run db:reset` | Reset completo da BD + seed |
 
-### Credenciais de Teste
-
-Após executar o seed:
-- **Email:** `admin@condomanager.pt`
-- **Password:** `123456`
-
 ## 📁 Estrutura do Projeto
 
 ```
