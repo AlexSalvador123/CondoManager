@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   condominiumSchema,
   unitSchema,
+  changePasswordSchema,
 } from "@/lib/validations";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,7 +42,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Building2, Plus, Pencil, Trash2, Loader2, Euro, Save, Copy, Crown } from "lucide-react";
+import { Building2, Plus, Pencil, Trash2, Loader2, Euro, Save, Copy, Crown, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 import Link from "next/link";
 import { useCurrentPlan } from "@/hooks/use-current-plan";
@@ -74,6 +75,131 @@ interface ConfiguracoesContentProps {
     name: string;
   }>;
   userId: string;
+  hasPassword: boolean;
+}
+
+function ChangePasswordCard({ hasPassword }: { hasPassword: boolean }) {
+  const [isLoading, setIsLoading] = useState(false);
+  const form = useForm({
+    resolver: zodResolver(changePasswordSchema),
+    defaultValues: {
+      currentPassword: "",
+      newPassword: "",
+      confirmPassword: "",
+    },
+  });
+
+  const onSubmit = async (data: {
+    currentPassword: string;
+    newPassword: string;
+    confirmPassword: string;
+  }) => {
+    setIsLoading(true);
+    try {
+      const res = await fetch("/api/auth/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+
+      const result = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        toast.error(result.error || "Erro ao alterar a password");
+        return;
+      }
+
+      toast.success("Password alterada com sucesso");
+      form.reset();
+    } catch {
+      toast.error("Erro ao alterar a password");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base flex items-center gap-2">
+          <KeyRound className="h-5 w-5" />
+          Alterar Password
+        </CardTitle>
+        <CardDescription>
+          {hasPassword
+            ? "Defina uma nova password para a sua conta"
+            : "A sua conta utiliza início de sessão com Google e não tem password definida"}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {hasPassword ? (
+          <form
+            onSubmit={form.handleSubmit(onSubmit)}
+            className="space-y-4"
+            autoComplete="off"
+          >
+            <div className="space-y-2 max-w-md">
+              <Label htmlFor="currentPassword">Password atual</Label>
+              <Input
+                id="currentPassword"
+                type="password"
+                autoComplete="current-password"
+                {...form.register("currentPassword")}
+              />
+              {form.formState.errors.currentPassword && (
+                <p className="text-sm text-destructive">
+                  {form.formState.errors.currentPassword.message}
+                </p>
+              )}
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="newPassword">Nova password</Label>
+                <Input
+                  id="newPassword"
+                  type="password"
+                  autoComplete="new-password"
+                  {...form.register("newPassword")}
+                />
+                {form.formState.errors.newPassword && (
+                  <p className="text-sm text-destructive">
+                    {form.formState.errors.newPassword.message}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword">Confirmar nova password</Label>
+                <Input
+                  id="confirmPassword"
+                  type="password"
+                  autoComplete="new-password"
+                  {...form.register("confirmPassword")}
+                />
+                {form.formState.errors.confirmPassword && (
+                  <p className="text-sm text-destructive">
+                    {form.formState.errors.confirmPassword.message}
+                  </p>
+                )}
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Mínimo 8 caracteres, com pelo menos uma letra minúscula, uma maiúscula e um número.
+            </p>
+            <Button type="submit" disabled={isLoading}>
+              {isLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : null}
+              Alterar password
+            </Button>
+          </form>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Para alterar a password, gere-a diretamente na sua conta Google.
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
 }
 
 function PlanStatusCard() {
@@ -124,6 +250,7 @@ export function ConfiguracoesContent({
   units,
   residents,
   userId,
+  hasPassword,
 }: ConfiguracoesContentProps) {
   const router = useRouter();
   const { showUpgradeDialog } = useUpgradeDialog();
@@ -406,6 +533,9 @@ export function ConfiguracoesContent({
 
       {/* Plano atual */}
       <PlanStatusCard />
+
+      {/* Alterar Password */}
+      <ChangePasswordCard hasPassword={hasPassword} />
 
       {/* Condominium Form */}
       <Card>

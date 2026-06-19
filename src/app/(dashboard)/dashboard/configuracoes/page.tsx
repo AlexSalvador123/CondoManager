@@ -29,6 +29,12 @@ export default async function ConfiguracoesPage() {
       })
     : [];
 
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { password: true },
+  });
+  const hasPassword = Boolean(user?.password);
+
   return (
     <ConfiguracoesContent
       condominium={
@@ -59,6 +65,7 @@ export default async function ConfiguracoesPage() {
         name: r.name,
       }))}
       userId={session.user.id}
+      hasPassword={hasPassword}
     />
   );
 }

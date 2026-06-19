@@ -97,6 +97,26 @@ export const supplierSchema = z.object({
   notes: z.string().optional(),
 });
 
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "A password atual é obrigatória"),
+    newPassword: z
+      .string()
+      .min(8, "A password deve ter pelo menos 8 caracteres")
+      .regex(/[a-z]/, "A password deve conter pelo menos uma letra minúscula")
+      .regex(/[A-Z]/, "A password deve conter pelo menos uma letra maiúscula")
+      .regex(/[0-9]/, "A password deve conter pelo menos um número"),
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "As passwords não coincidem",
+    path: ["confirmPassword"],
+  })
+  .refine((data) => data.currentPassword !== data.newPassword, {
+    message: "A nova password deve ser diferente da atual",
+    path: ["newPassword"],
+  });
+
 export type LoginFormData = z.infer<typeof loginSchema>;
 export type RegisterFormData = z.infer<typeof registerSchema>;
 export type CondominiumFormData = z.infer<typeof condominiumSchema>;
@@ -106,3 +126,4 @@ export type ResidentFormData = z.infer<typeof residentSchema>;
 export type FeeFormData = z.infer<typeof feeSchema>;
 export type ExpenseFormData = z.infer<typeof expenseSchema>;
 export type SupplierFormData = z.infer<typeof supplierSchema>;
+export type ChangePasswordFormData = z.infer<typeof changePasswordSchema>;
